@@ -371,41 +371,38 @@ export default function HomePage() {
 
     async function run() {
       try {
-        // 1단계: 조건 데이터 먼저 (빠름)
-        const conditions = await fetchConditions(selectedPointId);
-        if (cancelled) return;
-        setConditionsResult(conditions);
-        setIsConditionsLoading(false);
-
-        // 2단계: 조건 완료 후 AI 분석 시작 (느림)
+        // 조건과 AI 분석은 서로 기다릴 이유가 없으므로 동시에 요청한다.
+        // 조건은 도착하는 즉시 표시한다.
         setIsAnalysisLoading(true);
-        const analysis = await analyzeFishingPoint(selectedPointId);
-        if (cancelled) return;
-        if (analysis?.refreshing) {
-          setAnalysisRefreshing(true);
-          setAnalysisResult(null);
-          setIsAnalysisLoading(false);
-
-          // 30초 후 1회 재시도
-          await new Promise<void>((resolve) => {
-            const t = setTimeout(resolve, 30000);
-            const check = () => { if (cancelled) { clearTimeout(t); resolve(); } };
-            const id = setInterval(check, 200);
-            setTimeout(() => clearInterval(id), 30500);
-          });
+        const conditionsTask = fetchConditions(selectedPointId).then((conditions) => {
           if (cancelled) return;
+          setConditionsResult(conditions);
+          setIsConditionsLoading(false);
+        });
 
-          const retry = await analyzeFishingPoint(selectedPointId);
-          if (cancelled) return;
-          if (retry?.refreshing) {
-            setAnalysisRefreshing(false);
-            setAnalysisError('AI 분석 준비에 시간이 걸리고 있습니다. 잠시 후 포인트를 다시 선택해 주세요.');
-          } else {
-            setAnalysisRefreshing(false);
-            setAnalysisResult(retry);
+        // 분석이 "요청 중"(refreshing)이면 5초마다 다시 확인한다. 최대 90초.
+        type AnalysisResult = Awaited<ReturnType<typeof analyzeFishingPoint>>;
+        const waitForAnalysis = async (): Promise<AnalysisResult | 'timeout' | null> => {
+          const deadline = Date.now() + 90_000;
+          while (!cancelled) {
+            const res = await analyzeFishingPoint(selectedPointId);
+            if (cancelled) return null;
+            if (!res?.refreshing) return res;
+            setAnalysisRefreshing(true);
+            setAnalysisResult(null);
+            if (Date.now() > deadline) return 'timeout';
+            await new Promise<void>((resolve) => setTimeout(resolve, 5000));
           }
+          return null;
+        };
+
+        const [, analysis] = await Promise.all([conditionsTask, waitForAnalysis()]);
+        if (cancelled || analysis === null) return;
+        setAnalysisRefreshing(false);
+        setIsAnalysisLoading(false);
+        if (analysis === 'timeout') {
+          setAnalysisError('AI 분석 준비에 시간이 걸리고 있습니다. 잠시 후 포인트를 다시 선택해 주세요.');
         } else {
-          setAnalysisRefreshing(false);
           setAnalysisResult(analysis);
         }
       } catch (err: any) {
