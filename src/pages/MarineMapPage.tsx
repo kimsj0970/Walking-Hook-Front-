@@ -12,8 +12,10 @@ import {
   formatCheckedAt,
   formatObservedAt,
   formatReportDate,
+  areaCenter,
   formatWeekDelta,
   pinLayers,
+  withIran,
   tempBand,
   type MarineLayer,
   type MarineRedtideData,
@@ -47,14 +49,15 @@ const LAYERS: { key: LayerKey; label: string }[] = [
 ];
 
 /**
- * 적조가 왜 조황을 떨어뜨리는지.
- *
- * 종마다가 아니라 "유해종 적조"에 공통으로 해당하는 내용이라 한 벌만 둔다.
- * 클릭 유도는 질문으로 한다 — 「코클로디니움」을 누르라고 하면 안 누른다.
+ * 유해종 적조가 낚시에 어떻게 나타나는지.
+
+ * 종 설명(서버의 `speciesAbout`) 뒤에 이어 붙는다. **어떻게 아가미를 상하게
+ * 하는지는 종마다 달라서 그쪽이 말하고**, 여기는 그래서 낚시에 뭐가 보이는지만
+ * 말한다. 「점액질이 호흡을 막습니다」를 여기 두면 아가미를 직접 상하게 하는
+ * 카레니아에는 틀린 말이 된다.
  */
 const WHY_LINES = [
-  ['점액질이 호흡을 막습니다.', '아가미를 덮어 질식시킵니다.'],
-  ['자연산은 해역을 벗어납니다.', '자리를 옮겨서 안 물립니다.'],
+  ['자연산은 해역을 벗어납니다.', '숨쉬기 어려운 물에 머물지 않습니다.'],
   ['먹이생물도 빠집니다.', '포식 어종도 따라 나갑니다.'],
   ['물이 탁해집니다.', '루어 대상어에 불리합니다.'],
 ];
@@ -189,7 +192,8 @@ export default function MarineMapPage() {
    * 차이로 계산한다 — effect 안에서 setState 를 때리면 렌더가 한 번 더 돈다.
    */
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const [whyOpen, setWhyOpen] = useState(false);
+  /** 지금 펼쳐 둔 종 설명. 한 번에 하나만 연다. */
+  const [openSpecies, setOpenSpecies] = useState<string | null>(null);
 
   const layerLoading = loadedKey !== layer;
 
@@ -285,6 +289,25 @@ export default function MarineMapPage() {
     return () => controller.abort();
   }, [layer]);
 
+  /**
+   * 해역을 누르면 그 격자로 지도를 옮긴다. 목록 타일과 지도 이름표가 같이 쓴다.
+   *
+   * 그리기 effect 가 이걸 부르므로 effect 보다 **위에** 있어야 한다. 아래에 두면
+   * "Cannot access variable before it is declared" 로 막힌다.
+   */
+  const focusArea = useCallback((a: RedtideArea) => {
+    const kakao = (window as any).kakao;
+    const map = mapObjRef.current;
+    if (!map || a.cells.length === 0) return;
+
+    const b = new kakao.maps.LatLngBounds();
+    a.cells.forEach(c => {
+      b.extend(new kakao.maps.LatLng(c.minLat, c.minLon));
+      b.extend(new kakao.maps.LatLng(c.maxLat, c.maxLon));
+    });
+    map.setBounds(b);
+  }, []);
+
   /* 그리기 — 지도와 값이 둘 다 준비됐을 때. */
   useEffect(() => {
     if (!mapReady || !mapObjRef.current) return;
@@ -360,6 +383,38 @@ export default function MarineMapPage() {
       // 같은 API 로 맞춰 두면 동작이 갈릴 자리가 없다.
       redtide.areas.forEach(a => {
         const style = HARM_STYLE[a.harm] ?? HARM_STYLE.UNKNOWN;
+
+        // 해역 이름표.
+        //
+        // 격자는 한 칸이 464m 라 전국이 들어오는 배율에서는 **픽셀 몇 개**다.
+        // 그것만 칠하면 적조를 켜도 지도가 비어 보이고, 목록을 눌러 확대해야
+        // 비로소 보인다. "어디에 났나"가 이 레이어의 질문인데 그 답이 전국
+        // 뷰에서 안 보이면 지도를 쓸 이유가 없다.
+        const center = areaCenter(a);
+        if (center) {
+          const el = document.createElement('div');
+          el.className = local.areaMark;
+          el.style.borderColor = style.fill;
+          el.innerHTML =
+            `<span class="${local.areaDot}" style="background:${style.fill}"></span>` +
+            `<span class="${local.areaName}"></span>`;
+          const nameEl = el.querySelector(`.${local.areaName}`);
+          if (nameEl) nameEl.textContent = a.sea;
+          el.title = `${style.label} · ${a.sea} — 클릭하면 확대`;
+          el.addEventListener('click', () => focusArea(a));
+
+          overlaysRef.current.push(
+            new kakao.maps.CustomOverlay({
+              map,
+              position: new kakao.maps.LatLng(center.lat, center.lon),
+              content: el,
+              yAnchor: 1.25,
+              xAnchor: 0.5,
+              clickable: true,
+            }),
+          );
+        }
+
         a.cells.forEach(c => {
           overlaysRef.current.push(
             new kakao.maps.Polygon({
@@ -378,21 +433,7 @@ export default function MarineMapPage() {
         });
       });
     }
-  }, [mapReady, layer, temp, redtide, clearDrawn]);
-
-  /** 목록에서 해역을 누르면 그 격자로 지도를 옮긴다. */
-  const focusArea = (a: RedtideArea) => {
-    const kakao = (window as any).kakao;
-    const map = mapObjRef.current;
-    if (!map || a.cells.length === 0) return;
-
-    const b = new kakao.maps.LatLngBounds();
-    a.cells.forEach(c => {
-      b.extend(new kakao.maps.LatLng(c.minLat, c.minLon));
-      b.extend(new kakao.maps.LatLng(c.maxLat, c.maxLon));
-    });
-    map.setBounds(b);
-  };
+  }, [mapReady, layer, temp, redtide, clearDrawn, focusArea]);
 
   const handleClose = () => {
     if (window.opener && !window.opener.closed) {
@@ -402,7 +443,19 @@ export default function MarineMapPage() {
     navigate(-1);
   };
 
-  const hasHarmful = redtide.areas.some(a => a.harm === 'HARMFUL');
+  /**
+   * 지금 떠 있는 해역의 원인생물 — 중복을 뺀 것.
+   *
+   * 여러 해역에 같은 종이 걸리는 게 보통이라(실측에서 37건이 전부 코클로디니움)
+   * 해역마다 설명을 붙이면 같은 글이 반복된다. 종 단위로 한 번만 둔다.
+   */
+  const speciesList = Array.from(
+    new Map(
+      redtide.areas
+        .filter(a => a.speciesAbout)
+        .map(a => [a.species, a] as const),
+    ).values(),
+  );
 
   return (
     <div className={styles.page}>
@@ -570,36 +623,49 @@ export default function MarineMapPage() {
                 );
               })}
 
-              {hasHarmful && (
-                <div className={local.why}>
-                  <button
-                    type="button"
-                    className={local.whyHead}
-                    aria-expanded={whyOpen}
-                    onClick={() => setWhyOpen(v => !v)}
-                  >
-                    왜 조황이 떨어지나요?
-                    <span style={{ marginLeft: 'auto' }}>{whyOpen ? '▲' : '▼'}</span>
-                  </button>
-                  {whyOpen && (
-                    <div className={local.whyBody}>
-                      <strong>고기가 죽어서가 아닙니다.</strong> 네 가지가 겹칩니다.
-                      {WHY_LINES.map(([head, tail], i) => (
-                        <div key={head} className={local.whyRow}>
-                          <span className={local.whyNum}>{i + 1}</span>
-                          <span>
-                            <strong>{head}</strong> {tail}
-                          </span>
-                        </div>
-                      ))}
-                      <div className={local.whyNote}>
-                        코클로디니움은 낮에는 표층 4m 안쪽에, 밤에는 저층까지 고르게 퍼집니다.
-                        깊이 내린다고 피할 수 있는 게 아니고, 밤낚시가 오히려 불리할 수 있습니다.
+              {speciesList.map(a => {
+                const open = openSpecies === a.species;
+                return (
+                  <div key={a.species} className={local.why}>
+                    <button
+                      type="button"
+                      className={local.whyHead}
+                      aria-expanded={open}
+                      onClick={() => setOpenSpecies(open ? null : a.species)}
+                    >
+                      {withIran(a.species)}
+                      <span style={{ marginLeft: 'auto' }}>{open ? '▲' : '▼'}</span>
+                    </button>
+                    {open && (
+                      <div className={local.whyBody}>
+                        {/* 학명을 같이 둔다. 한글 이름만으로는 찾아볼 수가 없다. */}
+                        <div className={local.sciName}>{a.scientificName}</div>
+                        {a.speciesAbout!.split('\n\n').map(para => (
+                          <p key={para} className={local.aboutPara}>
+                            {para}
+                          </p>
+                        ))}
+                        {a.harm === 'HARMFUL' && (
+                          <>
+                            <div className={local.whyNote} style={{ marginTop: 12 }}>
+                              <strong>낚시에는 이렇게 나타납니다.</strong> 고기가 죽어서가
+                              아니라 자리를 옮기기 때문입니다.
+                            </div>
+                            {WHY_LINES.map(([head, tail], i) => (
+                              <div key={head} className={local.whyRow}>
+                                <span className={local.whyNum}>{i + 1}</span>
+                                <span>
+                                  <strong>{head}</strong> {tail}
+                                </span>
+                              </div>
+                            ))}
+                          </>
+                        )}
                       </div>
-                    </div>
-                  )}
-                </div>
-              )}
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </>
         )}
