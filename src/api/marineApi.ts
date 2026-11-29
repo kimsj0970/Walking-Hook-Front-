@@ -194,10 +194,35 @@ export interface RedtideArea {
   species: string;
   scientificName: string;
   harm: RedtideHarm;
+  /**
+   * 「○○이란?」을 펼쳤을 때 나오는 글. 모르는 학명이면 null.
+   *
+   * **서버가 내려준다.** 웹과 앱에 같은 글을 복사해 두면 한쪽만 고쳐져서 같은 종을
+   * 두 가지로 설명하게 된다.
+   */
+  speciesAbout: string | null;
   minWaterTemp: number | null;
   maxWaterTemp: number | null;
   /** 상세를 못 받았으면 빈 배열 — 목록에는 남고 지도만 안 칠해진다. */
   cells: RedtideCell[];
+}
+
+/**
+ * 격자들의 가운데. 마커를 찍을 자리다.
+ *
+ * 격자를 못 받은 해역은 **좌표가 없다** — `txt_seas` 는 「산양읍 풍화리 월명도
+ * 북측」처럼 자유기술이라 글자에서 위치를 끌어낼 수 없다. 그런 해역은 목록에만
+ * 남고 지도에는 안 찍힌다.
+ */
+export function areaCenter(a: RedtideArea): { lat: number; lon: number } | null {
+  if (a.cells.length === 0) return null;
+  let lat = 0;
+  let lon = 0;
+  for (const c of a.cells) {
+    lat += (c.minLat + c.maxLat) / 2;
+    lon += (c.minLon + c.maxLon) / 2;
+  }
+  return { lat: lat / a.cells.length, lon: lon / a.cells.length };
 }
 
 export interface MarineRedtideData {
@@ -244,6 +269,22 @@ export const HARM_STYLE: Record<RedtideHarm, { label: string; fill: string; ink:
   UNKNOWN: { label: '판정 보류', fill: '#ec835a', ink: '#0b0b0b' },
   HARMLESS: { label: '무해종', fill: '#898781', ink: '#0b0b0b' },
 };
+
+/**
+ * 「코클로디니움이란?」 / 「아카시오란?」 — 받침에 따라 조사를 고른다.
+ *
+ * 한글 음절은 0xAC00 부터 28개씩 끊기고 그 안의 마지막 칸이 받침이다.
+ * 나머지가 0 이면 받침이 없다.
+ */
+export function withIran(word: string): string {
+  const last = word.trim().slice(-1);
+  const code = last.charCodeAt(0);
+  const hangul = code >= 0xac00 && code <= 0xd7a3;
+  const hasFinal = hangul && (code - 0xac00) % 28 !== 0;
+  // 한글이 아니면(학명이 그대로 온 경우) 붙이지 않고 물음표만 단다.
+  if (!hangul) return `${word}란?`;
+  return `${word}${hasFinal ? '이란' : '란'}?`;
+}
 
 /** ISO 시각 → "11.25". 못 읽으면 빈 문자열. */
 export function formatCheckedAt(raw: string | null): string {
