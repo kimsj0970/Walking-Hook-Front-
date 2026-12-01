@@ -63,12 +63,27 @@ function dayLabel(d: Date): string {
   return `${p2(d.getUTCMonth() + 1)}.${p2(d.getUTCDate())}(${DOW[d.getUTCDay()]})`;
 }
 
-/** 무채색만 사이트 톤으로 바꾼다. 컬러(강수)는 손대지 않는다. */
+/**
+ * 무채색만 사이트 톤으로 바꾼다. 컬러(강수)는 손대지 않는다.
+ *
+ * 현재 레이더(API허브 HSR 분포도)는 관측 범위 안이 흰색이 아니라 투명이고, 범위 경계에
+ * 하늘색(0,233,233) 선이 있다. 투명은 흰색으로 채우고, 경계선은 바깥 톤으로 지운다 —
+ * 그대로 두면 0~0.1mm(0,200,255)와 비슷해 약한 비로 읽힌다.
+ * 앱 radar_repository.dart 의 _cropAndRepaint 와 같은 규칙이다. 같이 고칠 것.
+ */
 function repaint(p: Uint8ClampedArray): void {
   for (let i = 0; i < p.length; i += 4) {
+    if (p[i + 3] < 128) {
+      p[i] = 255; p[i + 1] = 255; p[i + 2] = 255; p[i + 3] = 255; // 관측 범위 안(투명)
+      continue;
+    }
     const r = p[i];
     const g = p[i + 1];
     const b = p[i + 2];
+    if (r === 0 && g === 233 && b === 233) {
+      p[i] = 242; p[i + 1] = 245; p[i + 2] = 250; // 관측 범위 경계선
+      continue;
+    }
     if (Math.max(r, g, b) - Math.min(r, g, b) > 25) continue;
     const l = (r + g + b) / 3;
     if (l > 245) {
