@@ -18,6 +18,40 @@ import styles from './ForecastBlocks.module.css';
  *  여기서는 색만 바꾼다. 출조 판정 자체는 서버가 한다. */
 const WIND_CAUTION_MS = 12.0;
 
+/** 강수량 강조 임계값 — 3시간 누적 30.0mm.
+ *
+ *  PCP 는 **3시간 누적**이라 30mm 면 시간당 10mm, 호우주의보 기준(3시간 60mm)의
+ *  절반이다. 갯바위 미끄러움·시야 저하가 실제로 문제가 되는 지점이고, 기상청
+ *  범주형 표기의 경계("30.0~50.0mm")와도 맞아떨어진다. 10~20mm 같은 중간값은
+ *  범주형이 올 때 식별 자체가 안 된다.
+ *
+ *  앱 forecast_blocks.dart 의 kPrecipCautionMm 과 같은 값으로 유지한다. */
+const PRECIP_CAUTION_MM = 30.0;
+
+const PRECIP_NUMBERS = /\d+(?:\.\d+)?/g;
+
+/** 강수량 원문이 강조 임계값 이상인지. 여기서 **색만** 바꾼다.
+ *
+ *  기상청은 이 값을 숫자로 줄 때도 있고("3.5mm") 범주형으로 줄 때도 있다
+ *  ("1.0mm 미만" / "1.0~29.9mm" / "30.0~50.0mm" / "50.0mm 이상"). 어느 쪽이 와도
+ *  깨지지 않게 문자열에 든 숫자 중 **가장 큰 값**을 본다 — 범위형일 때 상한을
+ *  쓰는 쪽이 안전하다. 알려진 범주는 경계가 30mm 에서 딱 갈리므로 상한을 봐도
+ *  "1.0~29.9mm" 는 강조되지 않는다.
+ *
+ *  앱 isHeavyPrecipitation 과 같은 규칙이다. 한쪽만 바꾸면 같은 예보가 앱과 웹에서
+ *  다른 색으로 보인다. */
+function isHeavyPrecipitation(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  const v = raw.trim();
+  if (!v || v.startsWith('강수없음') || v.startsWith('적설없음') || v === '-') return false;
+  let biggest: number | null = null;
+  for (const m of v.matchAll(PRECIP_NUMBERS)) {
+    const n = Number(m[0]);
+    if (!Number.isNaN(n) && (biggest === null || n > biggest)) biggest = n;
+  }
+  return biggest !== null && biggest >= PRECIP_CAUTION_MM;
+}
+
 /** 하늘 상태 → 선 아이콘. 강수형태가 있으면 그것이 하늘상태를 이긴다
     (비 오는데 "구름많음"으로 보이면 안 된다). 이모지는 OS 마다 색·모양이 달라
     A안(딥블루 미니멀) 팔레트를 흐트러뜨려 SVG 로 바꿨다. */
@@ -243,7 +277,11 @@ function HalfCard({ half }: { half: DailyForecast }) {
       <MetricRow label="풍속" value={rangeLabel(half.windSpeedMin, half.windSpeedMax, 'm/s', 1)} hot={bad} />
       <MetricRow label="파고" value={rangeLabel(half.waveHeightMin, half.waveHeightMax, 'm', 1)} hot={bad} />
       {/* 강수량은 기상청 원문 그대로. "1.0mm 미만" 을 숫자로 바꾸면 없는 정밀도가 생긴다. */}
-      <MetricRow label="강수" value={half.precipitation ?? '없음'} hot={false} />
+      <MetricRow
+        label="강수"
+        value={half.precipitation ?? '없음'}
+        hot={isHeavyPrecipitation(half.precipitation)}
+      />
     </div>
   );
 }
