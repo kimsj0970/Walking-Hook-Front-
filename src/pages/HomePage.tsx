@@ -465,11 +465,16 @@ export default function HomePage() {
     navigate('/fish-id');
   };
 
-  /* 포인트를 고르면 계기판이 보이는 자리까지 내려 준다.
+  /* 조건 조회가 끝나면 계기판이 보이는 자리까지 내려 준다.
      지도 핀으로 고른 경우 화면은 그대로 히어로에 머물러 있어서,
-     "골랐는데 아무 일도 안 일어났다"로 읽힌다. 결과가 있는 곳으로 데려다 준다. */
+     "골랐는데 아무 일도 안 일어났다"로 읽힌다. 결과가 있는 곳으로 데려다 준다.
+
+     selectedPointId 만 보면 조회가 끝나기 전에 내려가 버려서 수온·파고 칸이
+     전부 로딩 상태인 계기판을 보여 준다. 게다가 그때는 카드 높이가 아직
+     확정되지 않아 목표 위치도 어긋난다. 값이 도착한 뒤에 움직인다. */
   useEffect(() => {
     if (!selectedPointId) return;
+    if (isConditionsLoading || !conditionsResult) return;
     const el = dashPanelRef.current;
     if (!el) return;
 
@@ -486,7 +491,7 @@ export default function HomePage() {
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
-  }, [selectedPointId]);
+  }, [selectedPointId, isConditionsLoading, conditionsResult]);
 
   const requireLogin = (run: () => void) => {
     if (!isLoggedIn) {
