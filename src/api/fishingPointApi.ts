@@ -292,6 +292,11 @@ export interface DailyForecast {
   /** 단기예보 PCP 원문. 그 반일에서 가장 센 값 하나. 강수가 없으면 null. */
   precipitation: string | null;
   /**
+   * 단기예보 SNO(신적설) 원문. 그 반일에서 가장 많은 값 하나. 적설이 없으면 null.
+   * 단위가 cm 라 precipitation(mm) 과 섞어 쓸 수 없다 — 화면이 라벨을 갈라 쓴다.
+   */
+  snowfall: string | null;
+  /**
    * 몇물 / 만조 시각 — 서버가 아직 오늘 하루치 조석만 계산해서 각각 null, [] 로 온다.
    * 내일·모레를 채우려면 TideService 를 날짜별로 부르는 작업이 따로 필요하다.
    * 값이 없을 때는 자리를 비우지 말고 아예 감춘다.
@@ -311,6 +316,11 @@ export interface FishingConditionsResult {
   sky: string | null;
   precipitationType: string | null;
   precipitationAmount: number | null;
+  /**
+   * 지금이 속한 반일의 신적설 원문(cm). 강수형태가 눈 계열일 때만 서버가 채운다.
+   * 초단기예보에 적설이 없어 **단기예보**에서 온다 — 출처 라벨도 그렇게 바뀐다.
+   */
+  snowfall: string | null;
   precipitationProbability: number | null;
   hasLightning: boolean;
   temperature: number | null;
