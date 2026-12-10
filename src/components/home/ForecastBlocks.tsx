@@ -28,6 +28,15 @@ const WIND_CAUTION_MS = 12.0;
  *  앱 forecast_blocks.dart 의 kPrecipCautionMm 과 같은 값으로 유지한다. */
 const PRECIP_CAUTION_MM = 30.0;
 
+/** 적설 강조 임계값 — 3시간 신적설 3.0cm.
+ *
+ *  기상청 대설주의보가 **24시간 5cm** 다. SNO 는 3시간 값이라 3시간에 3cm 면
+ *  그 페이스로는 주의보를 훨씬 넘는다. 실측(2026-12-10) 관측값이 0.5~0.8cm 이고
+ *  최소 단위가 0.5cm 라 2cm 로 잡으면 이 스케일에서 너무 흔해진다.
+ *
+ *  앱 forecast_blocks.dart 의 kSnowCautionCm 과 같은 값으로 유지한다. */
+const SNOW_CAUTION_CM = 3.0;
+
 const PRECIP_NUMBERS = /\d+(?:\.\d+)?/g;
 
 /** 강수량 원문이 강조 임계값 이상인지. 여기서 **색만** 바꾼다.
@@ -52,13 +61,58 @@ function isHeavyPrecipitation(raw: string | null | undefined): boolean {
   return biggest !== null && biggest >= PRECIP_CAUTION_MM;
 }
 
+/** 신적설 원문이 강조 임계값 이상인지.
+ *
+ *  실측 표기: `적설없음` / `0` / `0.5cm미만`(공백 없음) / `0.5cm` / `0.8cm`.
+ *  강수량과 달리 **공백이 없고** 없음 표지가 `적설없음` 이라 파서를 따로 둔다.
+ *  앱 isHeavySnow 와 같은 규칙이다. */
+function isHeavySnow(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  const v = raw.trim();
+  if (!v || v.startsWith('적설없음') || v.startsWith('강수없음') || v === '-') return false;
+  let biggest: number | null = null;
+  for (const m of v.matchAll(PRECIP_NUMBERS)) {
+    const n = Number(m[0]);
+    if (!Number.isNaN(n) && (biggest === null || n > biggest)) biggest = n;
+  }
+  return biggest !== null && biggest >= SNOW_CAUTION_CM;
+}
+
+/** 강수·적설을 한 줄로 접는다 — [라벨, 값, 강조].
+ *
+ *  줄을 늘리면 오전/오후 카드가 나란히 있을 때 한쪽만 길어져 높이가 어긋난다.
+ *  진눈깨비(PTY 2·6)면 PCP 와 SNO 가 둘 다 채워진다(실측 2026-12-10, 9칸)
+ *  — 라벨을 토글만 하면 한쪽이 사라지므로 합쳐 쓴다.
+ *  앱 _precipRow 와 같은 규칙이다. */
+function precipRow(half: DailyForecast): [string, string, boolean] {
+  const rain = half.precipitation;
+  const snow = half.snowfall;
+  if (rain && snow) {
+    return ['강수·적설', `${rain} · ${snow}`, isHeavyPrecipitation(rain) || isHeavySnow(snow)];
+  }
+  if (snow) return ['적설', snow, isHeavySnow(snow)];
+  if (rain) return ['강수', rain, isHeavyPrecipitation(rain)];
+  return ['강수', '없음', false];
+}
+
 /** 하늘 상태 → 선 아이콘. 강수형태가 있으면 그것이 하늘상태를 이긴다
     (비 오는데 "구름많음"으로 보이면 안 된다). 이모지는 OS 마다 색·모양이 달라
     A안(딥블루 미니멀) 팔레트를 흐트러뜨려 SVG 로 바꿨다. */
+/** 서버 parsePty 가 내는 강수형태 문자열. PTY 0~7 전부를 덮는다. */
+const PRECIPITATION_TYPES = new Set([
+  '비', '빗방울', '소나기', '비·눈', '빗방울눈날림', '눈', '눈날림',
+]);
+const SNOW_TYPES = new Set(['눈', '눈날림', '비·눈', '빗방울눈날림']);
+
+/** 하늘 글리프.
+ *
+ *  반일 카드는 pty 를 따로 넘기지 않는다 — DailyForecast 에 precipitationType 이 없고,
+ *  서버가 강수형태를 이미 sky 에 넣어 보낸다("눈" · "비·눈" 등). 그래서 pty 가 없을 때
+ *  sky 문자열도 같은 규칙으로 봐야 한다. 안 그러면 눈·비가 전부 해구름으로 떨어진다. */
 function SkyGlyph({ sky, pty, size = 16 }: { sky: string | null; pty?: string | null; size?: number }) {
-  if (pty && pty !== '없음') {
-    if (pty === '눈') return <SnowIcon size={size} />;
-    return <RainIcon size={size} />;
+  const type = pty && pty !== '없음' ? pty : sky;
+  if (type && PRECIPITATION_TYPES.has(type)) {
+    return SNOW_TYPES.has(type) ? <SnowIcon size={size} /> : <RainIcon size={size} />;
   }
   if (sky === '맑음') return <SunIcon size={size} />;
   if (sky === '흐림') return <CloudIcon size={size} />;
@@ -255,6 +309,7 @@ export function DailyForecastCard({ items }: { items: DailyForecast[] | null }) 
 function HalfCard({ half }: { half: DailyForecast }) {
   const index = half.fishingIndex;
   const bad = isBad(index);
+  const [precipLabel, precipValue, precipHeavy] = precipRow(half);
 
   return (
     <div className={styles.halfCard}>
@@ -276,12 +331,8 @@ function HalfCard({ half }: { half: DailyForecast }) {
       <div className={styles.halfDivider} />
       <MetricRow label="풍속" value={rangeLabel(half.windSpeedMin, half.windSpeedMax, 'm/s', 1)} hot={bad} />
       <MetricRow label="파고" value={rangeLabel(half.waveHeightMin, half.waveHeightMax, 'm', 1)} hot={bad} />
-      {/* 강수량은 기상청 원문 그대로. "1.0mm 미만" 을 숫자로 바꾸면 없는 정밀도가 생긴다. */}
-      <MetricRow
-        label="강수"
-        value={half.precipitation ?? '없음'}
-        hot={isHeavyPrecipitation(half.precipitation)}
-      />
+      {/* 비는 mm, 눈은 cm 라 라벨과 단위가 같이 바뀐다. 줄 수는 고정한다(precipRow). */}
+      <MetricRow label={precipLabel} value={precipValue} hot={precipHeavy} />
     </div>
   );
 }
