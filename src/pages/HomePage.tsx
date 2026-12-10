@@ -426,6 +426,9 @@ export default function HomePage() {
   const isAnalyzing = isConditionsLoading || isAnalysisLoading;
 
   const hasPrecip = conditionsResult?.precipitationType && conditionsResult.precipitationType !== '없음';
+  // 눈이면 라벨·단위가 통째로 바뀐다(강수량 mm → 적설 cm). 서버가 snowfall 을
+  // 채워 줄 때만 적설로 가고, 아니면 기존 mm 표시 그대로다.
+  const hasSnowfall = !!conditionsResult?.snowfall;
 
   /** 로그인 필요한 진입 공통 게이트 — 퀵 메뉴에서 쓴다. */
   /* 남은 판별 횟수. 홈은 비로그인도 열리므로 로그인 상태에서만 부른다.
@@ -787,12 +790,14 @@ export default function HomePage() {
                 icon={hasPrecip
                   ? <SkyGlyph sky={null} pty={conditionsResult?.precipitationType} />
                   : <UmbrellaIcon size={22} strokeWidth={2} />}
-                label="강수량"
+                label={hasSnowfall ? '적설' : '강수량'}
                 loading={isConditionsLoading}
                 value={conditionsResult == null ? null : (
-                  hasPrecip
-                    ? `${conditionsResult.precipitationType} ${conditionsResult.precipitationAmount != null ? `${conditionsResult.precipitationAmount}mm` : '0mm'}`
-                    : `${conditionsResult.precipitationAmount ?? 0}mm`
+                  hasSnowfall
+                    ? conditionsResult.snowfall
+                    : hasPrecip
+                      ? `${conditionsResult.precipitationType} ${conditionsResult.precipitationAmount != null ? `${conditionsResult.precipitationAmount}mm` : '0mm'}`
+                      : `${conditionsResult.precipitationAmount ?? 0}mm`
                 )}
                 source={conditionsResult?.precipitationSourceLabel}
               />
@@ -1589,6 +1594,9 @@ const SPECIES_BADGE_COLORS: Record<string, string> = {
   COMMON_SQUID:        '#7E22CE',
   LONGARM_OCTOPUS:     '#A21CAF',
   WRASSE:              '#0D9488',
+  PACIFIC_REDFIN:      '#C2410C',
+  LIZARDFISH:          '#4D7C0F',
+  ATKA_MACKEREL:       '#1E40AF',
 };
 
 const DEFAULT_SPECIES_COLOR = '#0B3D91';
