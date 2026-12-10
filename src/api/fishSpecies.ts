@@ -28,7 +28,7 @@ export type FishSpecies =
   | 'PIKE_CONGER' | 'SURFPERCH' | 'GIZZARD_SHAD' | 'SAND_WHITING' | 'FILEFISH' | 'GURNARD'
   | 'FLATHEAD' | 'GROUPER' | 'DAGEUMBARI' | 'BOLLAK' | 'YEOLGI' | 'CROAKER' | 'RAY' | 'COD'
   | 'BLACKTHROAT_SEAPERCH' | 'RED_SPOTTED_GROUPER' | 'GIANT_SEABASS' | 'MONKFISH' | 'SHARK'
-  | 'WRASSE'
+  | 'WRASSE' | 'PACIFIC_REDFIN' | 'LIZARDFISH' | 'ATKA_MACKEREL'
   // 두족류
   | 'CUTTLEFISH' | 'BIGFIN_REEF_SQUID' | 'WEBFOOT_OCTOPUS'
   //   더보기 어종
@@ -82,6 +82,9 @@ export const FISH_SPECIES_LABELS: Record<FishSpecies, string> = {
   MONKFISH:             '아귀',
   SHARK:                '상어',
   WRASSE:               '용치놀래기',
+  PACIFIC_REDFIN:       '황어',
+  LIZARDFISH:           '매퉁이',
+  ATKA_MACKEREL:        '임연수어',
   CUTTLEFISH:           '갑오징어',
   BIGFIN_REEF_SQUID:    '무늬오징어',
   WEBFOOT_OCTOPUS:      '쭈꾸미',
@@ -136,6 +139,9 @@ export const FISH_SPECIES_GROUPS: Record<FishSpecies, SpeciesGroup> = {
   MONKFISH:             'RESIDENT',
   SHARK:                'RESIDENT',
   WRASSE:               'RESIDENT',
+  PACIFIC_REDFIN:       'RESIDENT',
+  LIZARDFISH:           'RESIDENT',
+  ATKA_MACKEREL:        'RESIDENT',
   CUTTLEFISH:           'CEPHALOPOD',
   BIGFIN_REEF_SQUID:    'CEPHALOPOD',
   WEBFOOT_OCTOPUS:      'CEPHALOPOD',
