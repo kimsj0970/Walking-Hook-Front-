@@ -15,9 +15,10 @@ import FishingZoneManagementPage from './FishingZoneManagementPage';
 import AdminReportPage from './AdminReportPage';
 import AdminDeletedContentPage from './AdminDeletedContentPage';
 import TackleProductManagementPage from './TackleProductManagementPage';
+import FishRefReviewPage from './FishRefReviewPage';
 import styles from './AdminPage.module.css';
 
-type AdminTab = 'points' | 'migratory-points' | 'users' | 'user-stats' | 'documents' | 'inquiries' | 'notices' | 'map' | 'fishing-zones' | 'ai' | 'reports' | 'deleted-contents' | 'tackle-products';
+type AdminTab = 'points' | 'migratory-points' | 'users' | 'user-stats' | 'documents' | 'inquiries' | 'notices' | 'map' | 'fishing-zones' | 'ai' | 'reports' | 'deleted-contents' | 'tackle-products' | 'fish-review';
 
 const ALL_NAV_ITEMS: { tab: AdminTab; label: string; adminOnly: boolean }[] = [
   { tab: 'points',           label: 'AI 분석 포인트',     adminOnly: false },
@@ -31,6 +32,7 @@ const ALL_NAV_ITEMS: { tab: AdminTab; label: string; adminOnly: boolean }[] = [
   { tab: 'reports',          label: '신고 관리',          adminOnly: false },
   { tab: 'deleted-contents', label: '신고·삭제 콘텐츠',    adminOnly: false },
   { tab: 'tackle-products',  label: '입문 상품 관리',     adminOnly: true  },
+  { tab: 'fish-review',      label: '어종 사진 검수',     adminOnly: true  },
   { tab: 'map',              label: '지도 보기',          adminOnly: false },
   { tab: 'ai',               label: 'AI에게 질문',       adminOnly: true  },
 ];
@@ -94,6 +96,7 @@ export default function AdminPage() {
           {activeTab === 'reports'          && <AdminReportPage />}
           {activeTab === 'deleted-contents' && <AdminDeletedContentPage />}
           {activeTab === 'tackle-products'  && <TackleProductManagementPage />}
+          {activeTab === 'fish-review'      && <FishRefReviewPage />}
           {activeTab === 'map'              && <AdminMapPage />}
           {activeTab === 'ai'              && <AiChatPage />}
         </main>
