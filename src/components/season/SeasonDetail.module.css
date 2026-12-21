@@ -54,14 +54,26 @@
 .tackle dd { margin: 0; }
 .tackle i { font-style: normal; color: var(--color-text-muted); font-size: 11.5px; }
 
-.temp { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
-.tempCol { display: flex; flex-direction: column; gap: 3px; align-items: center; }
-.tempTrack { position: relative; width: 100%; height: 80px; background: #F3F6FB; border-radius: 3px; display: block; }
-.tempBar, .tempBarOn { position: absolute; left: 22%; right: 22%; background: #8EADE8; border-radius: 3px; }
-.tempBarOn { background: var(--color-primary); }
-.tempLabel, .tempLabelOn { font-size: 10.5px; color: var(--color-text-muted); }
-.tempLabelOn { color: #C2410C; font-weight: 700; }
-.tempAxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--color-text-muted); }
+/* 달별 수온 — 왼쪽 5℃ 눈금 + 보조선, 달마다 낮은~높은 수온 막대. 막대 위·아래에 숫자 */
+.tempNow { font-size: 13px; margin-bottom: 10px; }
+.tempChart { display: grid; grid-template-columns: 34px minmax(0, 1fr); height: 150px; padding: 12px 0 14px; }
+.tempYAxis { position: relative; }
+.tempYAxis span { position: absolute; right: 6px; transform: translateY(50%); font-size: 10.5px; color: var(--color-text-muted); white-space: nowrap; }
+.tempPlot { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); border-left: 1px solid var(--color-border); }
+.tempGrid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed #E2E8F0; pointer-events: none; }
+.tempCol { position: relative; height: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; }
+.tempCol:hover { background: rgba(29, 79, 191, 0.05); }
+.tempBar, .tempBarOn { position: absolute; left: 50%; width: 10px; transform: translateX(-50%); background: #8EADE8; border-radius: 3px; }
+.tempBarOn { background: var(--color-primary); width: 12px; }
+.tempHi, .tempLo { position: absolute; left: 50%; transform: translateX(-50%); font-size: 10px; line-height: 1; color: var(--color-text-muted); white-space: nowrap; }
+.tempHi { bottom: calc(100% + 2px); }
+.tempLo { top: calc(100% + 2px); }
+.tempBarOn .tempHi, .tempBarOn .tempLo { color: var(--color-text); font-weight: 700; }
+.tempMonths { display: grid; grid-template-columns: 34px repeat(12, minmax(0, 1fr)); margin-top: 2px; }
+.tempMonths::before { content: ''; }
+.tempLabel, .tempLabelOn { font-size: 10.5px; text-align: center; color: var(--color-text-muted); }
+.tempLabelOn { color: var(--color-text); font-weight: 700; }
+.tempNote { margin-top: 6px; font-size: 11px; color: var(--color-text-muted); }
 
 .source { margin: 0; font-size: 11.5px; color: var(--color-text-muted); line-height: 1.5; }
 
