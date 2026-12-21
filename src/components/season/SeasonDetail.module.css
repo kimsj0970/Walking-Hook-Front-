@@ -1,0 +1,73 @@
+.wrap { display: flex; flex-direction: column; gap: 12px; font-size: 13px; color: var(--color-text); }
+.empty { padding: 16px; font-size: 13px; color: var(--color-text-muted); background: var(--color-bg); border-radius: 10px; }
+
+.scopeTabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab, .tabOn {
+  border-radius: 999px; padding: 6px 12px; font-size: 12.5px; cursor: pointer;
+  border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text);
+}
+.tabOn { background: var(--color-primary); border-color: var(--color-primary); color: #fff; font-weight: 700; }
+
+.head { display: flex; flex-direction: column; gap: 2px; }
+.headTitle { font-size: 14px; font-weight: 700; }
+.headSub { font-size: 12px; color: var(--color-text-muted); }
+.warn { margin-top: 4px; font-size: 12px; color: #9A3412; background: #FFF7ED; border-radius: 6px; padding: 4px 8px; align-self: flex-start; }
+
+.insights { margin: 0; padding: 10px 12px 10px 28px; background: var(--color-primary-tint); border-radius: 10px; line-height: 1.6; display: flex; flex-direction: column; gap: 2px; }
+
+.card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.h { margin: 0; font-size: 13.5px; font-weight: 700; }
+.sub { font-size: 12px; font-weight: 700; margin-top: 4px; }
+.muted { color: var(--color-text-muted); font-size: 12px; }
+
+.cal { display: grid; grid-template-columns: 58px repeat(12, minmax(0, 1fr)); gap: 2px; align-items: center; }
+.calMonth, .calMonthOn {
+  border: none; background: none; padding: 2px 0; font-size: 11px; cursor: pointer; color: var(--color-text-muted); border-radius: 4px;
+}
+.calMonthOn { color: #fff; background: var(--color-primary); font-weight: 700; }
+.calLabel { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calBarCell { height: 30px; display: flex; flex-direction: column; justify-content: flex-end; }
+.calBar, .calBarOn { display: block; background: #A9C1EE; border-radius: 3px 3px 0 0; }
+.calBarOn { background: var(--color-primary); }
+.heat, .heatOn { height: 22px; line-height: 22px; text-align: center; font-size: 10.5px; border-radius: 3px; }
+.heatOn { outline: 1.5px solid #E8590C; outline-offset: -1px; }
+
+.bars { display: flex; flex-direction: column; gap: 5px; }
+.barRow, .barRowWide { display: grid; grid-template-columns: 64px minmax(0, 1fr) 30px; gap: 8px; align-items: center; font-size: 12.5px; }
+.barRowWide { grid-template-columns: 104px minmax(0, 1fr) 30px; }
+.barName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barTrack { height: 9px; background: #E8EEF8; border-radius: 2px; display: block; }
+.barFill { display: block; height: 9px; background: var(--color-primary); border-radius: 0 4px 4px 0; }
+.barVal { text-align: right; color: var(--color-text-muted); font-size: 12px; }
+
+.kv { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.tod { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.todCol { display: flex; flex-direction: column; gap: 3px; align-items: stretch; }
+.todBarBox { height: 42px; display: flex; flex-direction: column; justify-content: flex-end; }
+.todBar { display: block; background: var(--color-primary); border-radius: 4px 4px 0 0; }
+.todLabel { font-size: 11px; color: var(--color-text-muted); text-align: center; white-space: nowrap; }
+.pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { border: 1px solid var(--color-border); border-radius: 999px; padding: 3px 9px; font-size: 11.5px; color: var(--color-text-muted); }
+
+.tackle { margin: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 10px; font-size: 12.5px; }
+.tackle dt { color: var(--color-text-muted); }
+.tackle dd { margin: 0; }
+.tackle i { font-style: normal; color: var(--color-text-muted); font-size: 11.5px; }
+
+.temp { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.tempCol { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+.tempTrack { position: relative; width: 100%; height: 80px; background: #F3F6FB; border-radius: 3px; display: block; }
+.tempBar, .tempBarOn { position: absolute; left: 22%; right: 22%; background: #8EADE8; border-radius: 3px; }
+.tempBarOn { background: var(--color-primary); }
+.tempLabel, .tempLabelOn { font-size: 10.5px; color: var(--color-text-muted); }
+.tempLabelOn { color: #C2410C; font-weight: 700; }
+.tempAxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--color-text-muted); }
+
+.source { margin: 0; font-size: 11.5px; color: var(--color-text-muted); line-height: 1.5; }
+
+/* 어종별 채비: 이름 한 칸 + 값들이 줄바꿈되며 이어진다 */
+.spTackle { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.spRow { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.spName { font-weight: 600; }
+.spItems { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--color-text); }
+.note { margin: 6px 0 0; font-size: 12px; color: var(--color-text-muted); }
