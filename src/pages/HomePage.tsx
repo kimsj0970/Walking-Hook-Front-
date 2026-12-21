@@ -31,6 +31,9 @@ import { HourlyForecastStrip, DailyForecastCard } from '../components/home/Forec
 import PointVideoListModal from '../components/map/PointVideoListModal';
 import DistanceMeasureControl, { type DistanceMeasureApi } from '../components/map/DistanceMeasureControl';
 import ChannelFilterPanel from '../components/map/ChannelFilterPanel';
+import SeasonMapModal from '../components/season/SeasonMapModal';
+import SeasonDetail from '../components/season/SeasonDetail';
+import { fetchPointSeason, fetchSeasonSummary, type PointSeason } from '../api/seasonApi';
 import {
   HookIcon, PinIcon, FishIcon, CctvIcon, BanIcon, BookIcon, RulerIcon, FacilitiesIcon,
   MarineIcon,
@@ -258,6 +261,8 @@ export default function HomePage() {
   // 이번 주 조황 지도 모달
   const [migratoryMapOpen, setMigratoryMapOpen] = useState(false);
   const [allPointsMapOpen, setAllPointsMapOpen] = useState(false);
+  /** 시즌 지도 — 바로가기의 예전 「어종 현황」 자리. 이번 주 회원 조황은 그 안의 버튼으로 연다 */
+  const [seasonMapOpen, setSeasonMapOpen] = useState(false);
   const [boardTab, setBoardTab] = useState<'catch' | 'free'>('catch');
   const [catchPostsPreview, setCatchPostsPreview] = useState<CatchPostListItem[]>([]);
   const [freePostsPreview, setFreePostsPreview] = useState<FreePostListItem[]>([]);
@@ -661,9 +666,9 @@ export default function HomePage() {
             <div className={styles.quickNavTitle}>바로가기</div>
             <div className={styles.quickNav}>
               <button type="button" className={styles.quickItem}
-                onClick={() => requireLogin(() => setMigratoryMapOpen(true))}>
+                onClick={() => requireLogin(() => setSeasonMapOpen(true))}>
                 <span className={styles.quickIcon}><FishIcon size={20} /></span>
-                <span className={styles.quickLabel}>어종 현황</span>
+                <span className={styles.quickLabel}>시즌 지도</span>
               </button>
               <button type="button" className={styles.quickItem}
                 onClick={() => requireLogin(() => setAllPointsMapOpen(true))}>
@@ -1134,6 +1139,12 @@ export default function HomePage() {
 
       <ConditionInfoSheet infoKey={activeInfoKey} current={conditionsResult} onClose={handleInfoClose} />
       <LoginModal open={loginModalOpen} onClose={() => setLoginModalOpen(false)} />
+      {seasonMapOpen && (
+        <SeasonMapModal
+          onClose={() => setSeasonMapOpen(false)}
+          onOpenWeekly={() => { setSeasonMapOpen(false); setMigratoryMapOpen(true); }}
+        />
+      )}
       {migratoryMapOpen && <MigratoryMapModal onClose={() => setMigratoryMapOpen(false)} />}
       {allPointsMapOpen && <AllMigratoryPointsMapModal onClose={() => setAllPointsMapOpen(false)} />}
     </div>
@@ -1937,6 +1948,32 @@ function AllMigratoryPointsMapModal({ onClose }: { onClose: () => void }) {
   const [videoPoint, setVideoPoint] =
     useState<{ id: string; name: string; otherChannelCount: number } | null>(null);
 
+  /* ── 시즌 정보 (조행기 집계) ────────────────────────────────────────────
+   * 집계가 붙은 포인트만 말풍선에 「달별 조황 · 채비 보기」 버튼이 뜬다.
+   * 누르면 지도 오른쪽에 시즌 지도와 같은 상세 패널이 열린다.
+   */
+  const seasonIdsRef = useRef<Set<string>>(new Set());
+  const [seasonPoint, setSeasonPoint] = useState<{ id: string; name: string } | null>(null);
+  const [seasonData, setSeasonData] = useState<PointSeason | null>(null);
+  const [seasonState, setSeasonState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [seasonMonth, setSeasonMonth] = useState(() => new Date().getMonth());
+  useEffect(() => {
+    fetchSeasonSummary()
+      .then((s) => { seasonIdsRef.current = new Set(s.points.map((p) => p.pointId)); })
+      .catch(() => { /* 시즌 정보는 부가 기능이다. 실패하면 버튼만 안 뜬다 */ });
+  }, []);
+  /** 말풍선 버튼에서 부른다. 늦게 온 응답이 다른 포인트 패널을 덮지 않게 요청한 id 를 기억한다 */
+  const seasonReqRef = useRef<string | null>(null);
+  const openSeasonRef = useRef((id: string, name: string) => {
+    seasonReqRef.current = id;
+    setSeasonPoint({ id, name });
+    setSeasonData(null);
+    setSeasonState('loading');
+    fetchPointSeason(id)
+      .then((s) => { if (seasonReqRef.current === id) { setSeasonData(s); setSeasonState('ready'); } })
+      .catch(() => { if (seasonReqRef.current === id) setSeasonState('error'); });
+  });
+
   /* ── 유튜버(채널) 필터 ────────────────────────────────────────────────
    * 한 명만 고른다. 고르면 그 채널 영상이 붙은 포인트만 남고,
    * 핀을 눌렀을 때도 그 채널 영상만 보여준다.
@@ -2116,6 +2153,14 @@ function AllMigratoryPointsMapModal({ onClose }: { onClose: () => void }) {
             openedPointId.current = null;
           };
 
+          // 말풍선 안의 "달별 조황 · 채비 보기" — 시즌 상세 패널을 연다.
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (window as any).__openPointSeason = (pointId: string, pointName: string) => {
+            pinnedWindows.get(pointId)?.close();
+            openedPointId.current = null;
+            openSeasonRef.current(pointId, pointName);
+          };
+
           // 말풍선 안의 "영상 보기" — InfoWindow 는 React 밖의 HTML 이라 전역 함수로 잇는다.
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (window as any).__openPointVideos = (
@@ -2157,6 +2202,9 @@ function AllMigratoryPointsMapModal({ onClose }: { onClose: () => void }) {
               <button onclick="window.__closeAllPointsInfo('${p.id}')" style="position:absolute;top:3px;right:3px;width:26px;height:26px;border:none;background:#F1F5F9;border-radius:50%;font-size:14px;font-weight:700;color:#64748B;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;">✕</button>
               ${description
                 ? `<div style="margin-top:6px;font-size:12.5px;font-weight:500;color:#475569;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;">${escapeHtml(description).replace(/\n/g, '<br/>')}</div>`
+                : ''}
+              ${seasonIdsRef.current.has(p.id)
+                ? `<button onclick="window.__openPointSeason('${p.id}', '${escapeHtml(p.name).replace(/'/g, '&#39;')}')" style="display:block;margin-top:8px;width:100%;padding:6px 14px;background:#fff;color:#0B3D91;border:1px solid #0B3D91;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">달별 조황 · 채비 보기</button>`
                 : ''}
               ${showVideos
                 ? `<button onclick="window.__openPointVideos('${p.id}', '${escapeHtml(p.name).replace(/'/g, '&#39;')}', ${otherCount})" style="display:block;margin-top:8px;width:100%;padding:6px 14px;background:#0B3D91;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">${channel ? `${escapeHtml(channel)} 영상 ${videoCount}` : `이 포인트가 나오는 영상 ${videoCount}`}</button>`
@@ -2439,6 +2487,28 @@ function AllMigratoryPointsMapModal({ onClose }: { onClose: () => void }) {
               boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
             }}>
               영상이 등록된 포인트가 아직 없습니다
+            </div>
+          )}
+
+          {seasonPoint && (
+            <div style={{
+              position: 'absolute', top: 0, right: 0, bottom: 0, width: 'min(400px, 100%)', zIndex: 6,
+              background: 'var(--color-bg)', borderLeft: '1px solid var(--color-border)',
+              boxShadow: '-8px 0 24px rgba(15,23,42,0.12)', overflowY: 'auto',
+              padding: '12px 14px 18px', display: 'flex', flexDirection: 'column', gap: 8,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text)' }}>{seasonPoint.name}</span>
+                <button type="button" onClick={() => { seasonReqRef.current = null; setSeasonPoint(null); }} aria-label="시즌 정보 닫기" style={{
+                  width: 32, height: 32, flexShrink: 0, borderRadius: '50%', border: '1px solid var(--color-border)',
+                  background: 'var(--color-surface)', cursor: 'pointer', fontSize: 14, color: 'var(--color-text-muted)',
+                }}>✕</button>
+              </div>
+              {seasonState === 'loading' && <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: 0 }}>불러오는 중...</p>}
+              {seasonState === 'error' && <p style={{ fontSize: 13, color: '#DC2626', margin: 0 }}>시즌 정보를 불러오지 못했습니다.</p>}
+              {seasonState === 'ready' && seasonData && (
+                <SeasonDetail season={seasonData} month={seasonMonth} onMonthChange={setSeasonMonth} />
+              )}
             </div>
           )}
 
