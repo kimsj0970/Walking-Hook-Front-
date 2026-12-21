@@ -53,9 +53,15 @@ export default function SeasonDetail({
   const lureMax = Math.max(1, ...d.lureTypes.map((x) => x.count));
   const techMax = Math.max(1, ...d.techniques.map((x) => x.count));
   const tempVals = d.waterTemp.filter((t): t is NonNullable<typeof t> => !!t);
-  const tLo = Math.min(10, ...tempVals.map((t) => t.min));
-  const tHi = Math.max(26, ...tempVals.map((t) => t.max));
+  /* 축은 5℃ 단위로 끊는다. 데이터보다 한 칸 여유를 두고, 최소 10℃ 폭 */
+  const dataLo = Math.min(...tempVals.map((t) => t.min));
+  const dataHi = Math.max(...tempVals.map((t) => t.max));
+  const tLo = Math.floor((dataLo - 1) / 5) * 5;
+  const tHi = Math.max(tLo + 10, Math.ceil((dataHi + 1) / 5) * 5);
+  const tTicks: number[] = [];
+  for (let v = tLo; v <= tHi; v += 5) tTicks.push(v);
   const tpct = (v: number) => ((v - tLo) / (tHi - tLo)) * 100;
+  const tempNow = d.waterTemp[month];
   const years = Object.entries(d.years).map(([y, n]) => `${y}년 ${n}`).join(' · ');
   const few = d.posts < 10;
 
@@ -197,21 +203,44 @@ export default function SeasonDetail({
       {tempVals.length >= 3 && (
         <section className={styles.card}>
           <h4 className={styles.h}>달별 수온</h4>
-          <div className={styles.temp}>
-            {d.waterTemp.map((t, m) => (
-              <div key={m} className={styles.tempCol}>
-                <span className={styles.tempTrack}>
+          <div className={styles.tempNow}>
+            <b>{month + 1}월</b>
+            {tempNow
+              ? <> {fmt(tempNow.min)}~{fmt(tempNow.max)}℃ <span className={styles.muted}>· 수온 적힌 글 {tempNow.n}건</span></>
+              : <span className={styles.muted}> 수온이 적힌 글 없음</span>}
+          </div>
+          <div className={styles.tempChart}>
+            {/* 왼쪽 눈금 */}
+            <div className={styles.tempYAxis}>
+              {tTicks.map((v) => (
+                <span key={v} style={{ bottom: `${tpct(v)}%` }}>{v}℃</span>
+              ))}
+            </div>
+            <div className={styles.tempPlot}>
+              {tTicks.map((v) => (
+                <span key={v} className={styles.tempGrid} style={{ bottom: `${tpct(v)}%` }} />
+              ))}
+              {d.waterTemp.map((t, m) => (
+                <button key={m} type="button" className={styles.tempCol}
+                  onClick={() => onMonthChange?.(m)}
+                  aria-label={t ? `${m + 1}월 ${fmt(t.min)}~${fmt(t.max)}℃` : `${m + 1}월 수온 없음`}>
                   {t && (
                     <span className={m === month ? styles.tempBarOn : styles.tempBar}
-                      title={`${m + 1}월 ${fmt(t.min)}~${fmt(t.max)}℃`}
-                      style={{ bottom: `${tpct(t.min)}%`, height: `${Math.max(4, tpct(t.max) - tpct(t.min))}%` }} />
+                      style={{ bottom: `${tpct(t.min)}%`, height: `${Math.max(2, tpct(t.max) - tpct(t.min))}%` }}>
+                      <span className={styles.tempHi}>{Math.round(t.max)}</span>
+                      <span className={styles.tempLo}>{Math.round(t.min)}</span>
+                    </span>
                   )}
-                </span>
-                <span className={m === month ? styles.tempLabelOn : styles.tempLabel}>{m + 1}</span>
-              </div>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className={styles.tempMonths}>
+            {MONTHS.map((m) => (
+              <span key={m} className={m === month ? styles.tempLabelOn : styles.tempLabel}>{m + 1}월</span>
             ))}
           </div>
-          <div className={styles.tempAxis}><span>{Math.round(tLo)}℃</span><span>{Math.round(tHi)}℃</span></div>
+          <div className={styles.tempNote}>막대 위 숫자는 그 달 높은 쪽, 아래 숫자는 낮은 쪽 수온(℃)입니다.</div>
         </section>
       )}
 
