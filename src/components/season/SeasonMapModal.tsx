@@ -265,7 +265,9 @@ export default function SeasonMapModal({ onClose, onOpenWeekly }: {
       .map((r) => {
         const c = countFor(r, month, species);
         const total = species ? (r.species.find((s) => s.code === species)?.months.reduce((a, b) => a + b, 0) ?? 0) : r.posts;
-        return { r, c, share: species && r.posts ? Math.round((total / r.posts) * 100) : null };
+        /* 비율의 분모는 워킹 글 수(= 열두 달 합). 선상 글은 어종 숫자에 들어가지 않는다 */
+        const shore = r.months.reduce((a, b) => a + b, 0);
+        return { r, c, share: species && shore ? Math.round((total / shore) * 100) : null };
       })
       .filter((x) => x.c > 0)
       .sort((a, b) => b.c - a.c || b.r.posts - a.r.posts)
