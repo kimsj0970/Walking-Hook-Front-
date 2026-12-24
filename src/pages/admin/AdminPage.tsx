@@ -16,13 +16,15 @@ import AdminReportPage from './AdminReportPage';
 import AdminDeletedContentPage from './AdminDeletedContentPage';
 import TackleProductManagementPage from './TackleProductManagementPage';
 import FishRefReviewPage from './FishRefReviewPage';
+import Scene3dManagementPage from './Scene3dManagementPage';
 import styles from './AdminPage.module.css';
 
-type AdminTab = 'points' | 'migratory-points' | 'users' | 'user-stats' | 'documents' | 'inquiries' | 'notices' | 'map' | 'fishing-zones' | 'ai' | 'reports' | 'deleted-contents' | 'tackle-products' | 'fish-review';
+type AdminTab = 'points' | 'migratory-points' | 'users' | 'user-stats' | 'documents' | 'inquiries' | 'notices' | 'map' | 'fishing-zones' | 'ai' | 'reports' | 'deleted-contents' | 'tackle-products' | 'fish-review' | 'scene3d';
 
 const ALL_NAV_ITEMS: { tab: AdminTab; label: string; adminOnly: boolean }[] = [
   { tab: 'points',           label: 'AI 분석 포인트',     adminOnly: false },
   { tab: 'migratory-points', label: '조황 포인트 관리',    adminOnly: false },
+  { tab: 'scene3d',          label: '3D 맵 관리',         adminOnly: true  },
   { tab: 'fishing-zones',    label: '낚시 금지구역 추가',  adminOnly: false },
   { tab: 'documents',        label: 'RAG 문서 관리',      adminOnly: true  },
   { tab: 'users',            label: '사용자 관리',        adminOnly: false },
@@ -87,6 +89,7 @@ export default function AdminPage() {
         <main className={`${styles.content} ${(activeTab === 'map' || activeTab === 'fishing-zones') ? styles.contentMap : ''}`}>
           {activeTab === 'points'           && <PointManagementPage />}
           {activeTab === 'migratory-points' && <MigratoryPointManagementPage />}
+          {activeTab === 'scene3d'          && <Scene3dManagementPage />}
           {activeTab === 'fishing-zones'    && <FishingZoneManagementPage />}
           {activeTab === 'documents'        && <DocumentManagementPage />}
           {activeTab === 'users'            && <UserManagementPage />}
