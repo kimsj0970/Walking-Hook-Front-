@@ -78,7 +78,12 @@
 .source { margin: 0; font-size: 11.5px; color: var(--color-text-muted); line-height: 1.5; }
 
 /* 어종별 채비: 이름 한 칸 + 값들이 줄바꿈되며 이어진다 */
-.spTackle { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.spTackle { display: flex; flex-direction: column; font-size: 12.5px; }
+.spBlock { padding: 8px 0; border-top: 1px solid #EEF1F5; display: flex; flex-direction: column; gap: 3px; }
+.spBlock:first-child { border-top: 0; padding-top: 0; }
+.spPosts { font-weight: 400; font-size: 11.5px; color: var(--color-text-muted); }
+.spLine { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; line-height: 1.45; }
+.spLine > span:first-child { color: var(--color-text-muted); }
 .spRow { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; align-items: baseline; }
 .spName { font-weight: 600; }
 .spItems { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--color-text); }
