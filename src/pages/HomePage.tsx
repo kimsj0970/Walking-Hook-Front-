@@ -35,7 +35,7 @@ import SeasonMapModal from '../components/season/SeasonMapModal';
 import SeasonDetail from '../components/season/SeasonDetail';
 import { fetchPointSeason, fetchSeasonSummary, type PointSeason } from '../api/seasonApi';
 import {
-  HookIcon, PinIcon, FishIcon, CctvIcon, BanIcon, BookIcon, RulerIcon, FacilitiesIcon,
+  Cube3dIcon, HookIcon, PinIcon, FishIcon, CctvIcon, BanIcon, BookIcon, RulerIcon, FacilitiesIcon,
   MarineIcon,
   ThermoIcon, WaveIcon, WindIcon, TideCycleIcon, FlowIcon, SunIcon, SunCloudIcon,
   CloudIcon, RainIcon, SnowIcon, UmbrellaIcon, SunriseIcon, SunsetIcon,
@@ -665,6 +665,12 @@ export default function HomePage() {
             <div className={styles.quickNavBox}>
             <div className={styles.quickNavTitle}>바로가기</div>
             <div className={styles.quickNav}>
+              {/* 3D 포인트 — 맨 앞 칸. "모든 낚시 포인트" 말풍선에 있던 3D 버튼을 따로 뺐다. */}
+              <button type="button" className={styles.quickItem}
+                onClick={() => requireLogin(() => navigate('/map/3d'))}>
+                <span className={styles.quickIcon}><Cube3dIcon size={20} /></span>
+                <span className={styles.quickLabel}>3D 포인트</span>
+              </button>
               <button type="button" className={styles.quickItem}
                 onClick={() => requireLogin(() => setSeasonMapOpen(true))}>
                 <span className={styles.quickIcon}><FishIcon size={20} /></span>
