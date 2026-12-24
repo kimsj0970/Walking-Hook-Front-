@@ -590,15 +590,21 @@ function panTick(dt){let f=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?
 // 조작 버튼은 기기와 상관없이 늘 보인다. 안내 글만 손가락/마우스에 맞춘다
 let touch=matchMedia('(pointer:coarse)').matches;
 const tipText=()=>{$('#tip').textContent=mode==='stand'?(touch?'왼쪽 원으로 걷기, 오른쪽은 점프, 화면을 밀어 둘러보기':'WASD나 방향키로 걷기, 스페이스바로 점프, 화면을 끌어 둘러보기'):touch?'한 손가락으로 끌어 이동, 두 손가락으로 돌리기와 확대':'끌어서 이동, 오른쪽 단추로 끌어 돌리기, 휠로 확대'};
-addEventListener('pointerdown',e=>{const t=e.pointerType==='touch';if(t!==touch){touch=t;tipText()}},true);
+addEventListener('pointerdown',e=>{const t=e.pointerType==='touch';if(t!==touch){touch=t;tipText();$('#joy').hidden=touch&&mode!=='stand'}},true);
 function view(m){view0(m);uiSync()}
-function view0(m){mode=m;const I=INFO[W.k],w=m==='stand';ctl.enabled=!w;$('#joy').hidden=false;$('#joy').setAttribute('aria-label',w?'걷기 조작':'화면 이동 조작');$('#jump').hidden=!w;tipText();$('#tip').classList.remove('off');clearTimeout(view.t);view.t=setTimeout(()=>$('#tip').classList.add('off'),5000);
+function view0(m){mode=m;const I=INFO[W.k],w=m==='stand';ctl.enabled=!w;$('#joy').hidden=touch&&!w;$('#joy').setAttribute('aria-label',w?'걷기 조작':'화면 이동 조작');$('#jump').hidden=!w;tipText();$('#tip').classList.remove('off');clearTimeout(view.t);view.t=setTimeout(()=>$('#tip').classList.add('off'),5000);
  if(w){const[p,l]=I.stand;me.x=p[0];me.z=p[2];me.go=null;me.j=me.vy=0;me.g0=undefined;me.gy=Math.max(p[1],hAt(p[0],p[2]));me.gy=floor(me.x,me.z,me.gy)[0];me.y=me.gy+1.65;me.yaw=Math.atan2(l[0]-p[0],-(l[2]-p[2]));me.pit=Math.atan2(l[1]-me.y,Math.hypot(l[0]-p[0],l[2]-p[2]));cam.fov=innerWidth<innerHeight?72:62;walkTick(0)}
  else{const[p,l]=I[m];ctl.minDistance=6;ctl.maxDistance=Math.max(W.R*3.2,W.m?1700:0);ctl.maxPolarAngle=1.555;cam.fov=innerWidth<innerHeight?64:46;cam.position.set(...p);if(innerWidth<innerHeight&&m==='all')cam.position.sub(new T.Vector3(...l)).multiplyScalar(1.35).add(new T.Vector3(...l));ctl.target.set(...l);ctl.update()}
  fly=null;lift=0;dirty=4;cam.updateProjectionMatrix();press('#cam',m)}
 let fly=null,lift=0;
 // 두 번 누르면 그 자리로 중심을 옮긴다 / 걷기에서는 한 번 누르면 걸어간다
 const hit=(x,y)=>{ray.far=Infinity;ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);const h=ray.intersectObjects([...walk,W.ter,...(W.mt?[W.mt]:[]),...(W.rk||[]).map(r=>r.m)],false)[0],q=ray.ray,t=q.direction.y<0?-q.origin.y/q.direction.y:1e9;if(h&&h.distance<t)return h.point;return t<4000?q.at(t,new T.Vector3()):null};
+// 두 손가락을 비틀면 지도가 손가락을 따라 돈다. 비틀지 않고 옆으로 밀면 OrbitControls 의 돌리기 그대로
+{const el=R3.domElement,F=new Map(),TW=.12;let q=null;const st=()=>{const[a,b]=[...F.values()];return{a:Math.atan2(b[1]-a[1],b[0]-a[0]),x:(a[0]+b[0])/2}},re=()=>{q=F.size===2?{...st(),s:0,on:false,dx:0}:null};
+ el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){F.set(e.pointerId,[e.clientX,e.clientY]);re()}});
+ el.addEventListener('pointermove',e=>{if(!F.has(e.pointerId))return;F.set(e.pointerId,[e.clientX,e.clientY]);if(!q||mode==='stand'||!ctl.enabled)return;const n=st();let d=n.a-q.a;d-=Math.round(d/(2*Math.PI))*2*Math.PI;const x=n.x-q.x;q.a=n.a;q.x=n.x;q.s+=d;q.dx+=x;
+  const k=2*Math.PI/el.clientHeight*ctl.rotateSpeed;if(q.on)ctl._rotateLeft(-d-x*k);else if(Math.abs(q.s)>TW){q.on=true;ctl._rotateLeft(-(q.s-Math.sign(q.s)*TW)-x*k)}dirty=4});
+ const up=e=>{F.delete(e.pointerId);re()};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)}
 {const el=R3.domElement;let p=null;el.addEventListener('pointerdown',e=>{if(!W)return;p={x:e.clientX,y:e.clientY,id:e.pointerId,m:0,t:e.timeStamp};if(mode==='stand')el.setPointerCapture(e.pointerId)});
  el.addEventListener('pointermove',e=>{if(!p||e.pointerId!==p.id)return;const a=e.clientX-p.x,b=e.clientY-p.y;p.m+=Math.abs(a)+Math.abs(b);if(mode==='stand'){const k=.0042*cam.fov/62;const s=-1;me.yaw+=a*k*s;me.pit=Math.max(-1.4,Math.min(1.4,me.pit-b*k*s));dirty=3}p.x=e.clientX;p.y=e.clientY});
  el.addEventListener('pointerup',e=>{if(p&&mode==='stand'&&p.m<8&&e.timeStamp-p.t<350){const h=hit(e.clientX,e.clientY);if(h&&h.y>.3)me.go=h.clone();dirty=4}p=null});el.addEventListener('pointercancel',()=>p=null);
