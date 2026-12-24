@@ -69,6 +69,9 @@ export interface SpeciesTackle {
   jigheadG: RangeWithMedian | null;
   rodFt: RangeWithMedian | null;
   pe: RangeWithMedian | null;
+  /** 그 어종 글에 적힌 루어 종류·기법 (2편 이상, 많은 순 3개). 시드 2026-12-22.8 부터 */
+  lureTypes?: { type: string; count: number }[];
+  techniques?: { type: string; count: number }[];
 }
 
 export type TimeOfDay = 'DAWN' | 'DAY' | 'DUSK' | 'NIGHT';
@@ -119,6 +122,13 @@ export interface PointSeason {
   labels: Record<'timeOfDay' | 'lureTypes' | 'techniques', Record<string, string>>;
   own: SeasonGroup | null;
   area: SeasonGroup | null;
+  /** 권역 값. 3D 보기에서 own·area 가 비었을 때 쓴다. 서버가 옛 버전이면 없다 */
+  region?: {
+    label: string;
+    species: SeasonSpeciesMonths[];
+    tempLabel: string | null;
+    waterTemp: (Range | null)[] | null;
+  } | null;
 }
 
 let summaryCache: Promise<SeasonSummary> | null = null;
