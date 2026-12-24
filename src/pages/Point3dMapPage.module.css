@@ -1,0 +1,210 @@
+/* 3D 포인트 지도 — Point3dPage 와 같은 흰 윗줄. 지도가 나머지를 다 쓴다. */
+
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: #f0f4f8;
+}
+
+.bar {
+  position: relative;
+  z-index: 20;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px 6px;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.back {
+  flex: none;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #0b3d91;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.back:hover { background: #eff6ff; }
+
+.title {
+  flex: none;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.searchBox {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 380px;
+  margin-left: auto;
+}
+
+.search {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+  font: inherit;
+  font-size: 16px; /* 16px 미만이면 아이폰이 화면을 확대한다 */
+}
+
+.search:focus-visible {
+  outline: 2px solid #0b3d91;
+  outline-offset: 1px;
+}
+
+.results {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  left: 0;
+  max-height: 60vh;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.22);
+  list-style: none;
+}
+
+.result {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.result:hover,
+.result:focus-visible { background: #eff6ff; }
+
+.resultName {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.resultRegion,
+.none {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.none { padding: 9px 10px; }
+
+.mapWrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.map {
+  width: 100%;
+  height: 100%;
+}
+
+.hint {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  z-index: 5;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(240, 244, 248, 0.92);
+  color: #334155;
+  font-size: 14px;
+}
+
+.retry {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #0b3d91;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 카카오 말풍선 안에 들어가는 부분 */
+.bubble {
+  position: relative;
+  min-width: 150px;
+  padding: 10px 40px 10px 12px;
+  color: #0b3d91;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.bubbleClose {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bubbleOpen {
+  display: block;
+  width: calc(100% + 28px);
+  height: 36px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #0b3d91;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
