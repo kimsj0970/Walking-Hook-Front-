@@ -57,6 +57,17 @@ export function HookIcon(p: IconProps = {}) {
   );
 }
 
+/** 3D 상자 — 3D 포인트 */
+export function Cube3dIcon(p: IconProps = {}) {
+  return base(
+    <>
+      <path d="M12 2.8 20 7.2v9.6l-8 4.4-8-4.4V7.2z" />
+      <path d="M4.2 7.4 12 11.8l7.8-4.4M12 11.8v9.2" />
+    </>,
+    p,
+  );
+}
+
 /** 지도 핀 */
 export function PinIcon(p: IconProps = {}) {
   return base(
