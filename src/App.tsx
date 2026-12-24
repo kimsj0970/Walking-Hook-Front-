@@ -18,6 +18,8 @@ import CctvMapPage from './pages/CctvMapPage';
 import RadarPage from './pages/RadarPage';
 import FishingZonesMapPage from './pages/FishingZonesMapPage';
 import NearbyFacilitiesPage from './pages/NearbyFacilitiesPage';
+import Point3dPage from './pages/Point3dPage';
+import Point3dMapPage from './pages/Point3dMapPage';
 import MarineMapPage from './pages/MarineMapPage';
 import AdminPage from './pages/admin/AdminPage';
 import InquiryPage from './pages/InquiryPage';
@@ -84,6 +86,9 @@ export default function App() {
               {/* 해양 정보 — 수온·적조·해파리. 편의시설과 같은 이유로 PrivateRoute 다:
                   /marine/temp 가 로그인 필수 API 라 비로그인 진입 시 빈 지도가 된다. */}
               <Route path="/map/marine" element={<PrivateRoute><MarineMapPage /></PrivateRoute>} />
+              {/* 포인트 3D 보기 — 장면 파일이 직접 만든 자료라 로그인 필수. */}
+              <Route path="/map/3d" element={<PrivateRoute><Point3dMapPage /></PrivateRoute>} />
+              <Route path="/map/3d/:pointId" element={<PrivateRoute><Point3dPage /></PrivateRoute>} />
               <Route path="/admin" element={<PrivateRoute><AdminPage /></PrivateRoute>} />
               <Route path="/inquiry" element={<PrivateRoute><InquiryPage /></PrivateRoute>} />
               <Route path="/community" element={<CommunityPage />} />
