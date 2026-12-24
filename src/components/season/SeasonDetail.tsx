@@ -49,9 +49,10 @@ export default function SeasonDetail({
   const postsMax = Math.max(1, ...d.months);
   const heatMax = Math.max(1, ...d.species.slice(0, 8).flatMap((s) => s.months));
   /* 어종 하나만 다룬 글에서 모은 채비. 한 칸이라도 있는 어종만 */
-  const spTackle = (d.tackle.bySpecies ?? []).filter((x) => x.metalJigG || x.jigheadG || x.rodFt || x.pe);
-  const lureMax = Math.max(1, ...d.lureTypes.map((x) => x.count));
-  const techMax = Math.max(1, ...d.techniques.map((x) => x.count));
+  /* 어종별 채비 — 무게·로드·합사·루어·기법 중 하나라도 있는 어종만.
+     루어·기법도 어종별로만 보여준다(포인트 전체를 합치면 광어 옆에 에기가 섞인다). */
+  const spTackle = (d.tackle.bySpecies ?? []).filter((x) =>
+    x.metalJigG || x.jigheadG || x.rodFt || x.pe || (x.lureTypes?.length ?? 0) > 0 || (x.techniques?.length ?? 0) > 0);
   const tempVals = d.waterTemp.filter((t): t is NonNullable<typeof t> => !!t);
   /* 축은 5℃ 단위로 끊는다. 데이터보다 한 칸 여유를 두고, 최소 10℃ 폭 */
   const dataLo = Math.min(...tempVals.map((t) => t.min));
@@ -63,7 +64,8 @@ export default function SeasonDetail({
   const tpct = (v: number) => ((v - tLo) / (tHi - tLo)) * 100;
   const tempNow = d.waterTemp[month];
   const years = Object.entries(d.years).map(([y, n]) => `${y}년 ${n}`).join(' · ');
-  const few = d.posts < 10;
+  /* 달·어종 숫자는 워킹 글로만 만든다. 적다는 경고도 워킹 글 수로 */
+  const few = d.shore < 10;
 
   return (
     <div className={styles.wrap}>
@@ -85,9 +87,9 @@ export default function SeasonDetail({
           {g.scope === 'AREA' ? `${g.label} 기준` : '이 포인트를 말한 조행기'}
         </div>
         <div className={styles.headSub}>
-          본문 {d.posts}건 (워킹 {d.shore} · 선상 {d.boat}) · {years}
+          본문 {d.posts}건 (워킹 {d.shore} · 선상 {d.boat}, 숫자는 워킹 글 기준) · {years}
         </div>
-        {few && <div className={styles.warn}>글이 {d.posts}건뿐이라 숫자는 참고만 하세요.</div>}
+        {few && <div className={styles.warn}>워킹 글이 {d.shore}건뿐이라 숫자는 참고만 하세요.</div>}
       </div>
 
       {d.insights.length > 0 && (
@@ -156,46 +158,33 @@ export default function SeasonDetail({
         )}
       </section>
 
-      {(d.lureTypes.length > 0 || spTackle.length > 0 || d.tackle.mostlyBoat) && (
+      {(spTackle.length > 0 || d.tackle.mostlyBoat) && (
         <section className={styles.card}>
           <h4 className={styles.h}>사용한 채비</h4>
           {spTackle.length > 0 && (
             <div className={styles.spTackle}>
-              {spTackle.map((t) => (
-                <div key={t.code} className={styles.spRow}>
-                  <b className={styles.spName}>{label(t.code)}</b>
-                  <span className={styles.spItems}>
-                    {t.metalJigG && <span>메탈지그 {span(t.metalJigG)}g</span>}
-                    {t.jigheadG && <span>지그헤드 {span(t.jigheadG)}g</span>}
-                    {t.rodFt && <span>로드 {span(t.rodFt)}ft</span>}
-                    {t.pe && <span>합사 {span(t.pe)}호</span>}
-                  </span>
-                </div>
-              ))}
+              {spTackle.map((t) => {
+                const gear = [
+                  t.metalJigG && `메탈지그 ${span(t.metalJigG)}g`,
+                  t.jigheadG && `지그헤드 ${span(t.jigheadG)}g`,
+                  t.rodFt && `로드 ${span(t.rodFt)}ft`,
+                  t.pe && `합사 ${span(t.pe)}호`,
+                ].filter(Boolean) as string[];
+                const lures = (t.lureTypes ?? []).map((x) => `${L.lureTypes[x.type] ?? x.type} ${x.count}`);
+                const techs = (t.techniques ?? []).map((x) => `${L.techniques[x.type] ?? x.type} ${x.count}`);
+                return (
+                  <div key={t.code} className={styles.spBlock}>
+                    <b className={styles.spName}>{label(t.code)} <span className={styles.spPosts}>글 {t.posts}</span></b>
+                    {gear.length > 0 && <div className={styles.spLine}><span>채비</span><span>{gear.join(' · ')}</span></div>}
+                    {lures.length > 0 && <div className={styles.spLine}><span>루어</span><span>{lures.join(' · ')}</span></div>}
+                    {techs.length > 0 && <div className={styles.spLine}><span>기법</span><span>{techs.join(' · ')}</span></div>}
+                  </div>
+                );
+              })}
             </div>
           )}
           {d.tackle.mostlyBoat && (
             <p className={styles.note}>이곳 글은 절반 넘게 선상이라 어종별 채비는 따로 보여주지 않습니다.</p>
-          )}
-          {d.lureTypes.length > 0 && (
-            <>
-              <div className={styles.sub}>루어 종류</div>
-              <div className={styles.bars}>
-                {d.lureTypes.slice(0, 6).map((x) => (
-                  <Bar key={x.type} name={L.lureTypes[x.type] ?? x.type} v={x.count} max={lureMax} wide />
-                ))}
-              </div>
-            </>
-          )}
-          {d.techniques.length > 0 && (
-            <>
-              <div className={styles.sub}>기법</div>
-              <div className={styles.bars}>
-                {d.techniques.map((x) => (
-                  <Bar key={x.type} name={L.techniques[x.type] ?? x.type} v={x.count} max={techMax} wide />
-                ))}
-              </div>
-            </>
           )}
         </section>
       )}
